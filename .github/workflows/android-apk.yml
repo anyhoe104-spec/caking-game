@@ -78,6 +78,17 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug -PversionCode=${{ github.run_number }}
 
+      - name: Check the game is inside the APK
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          LIST=$(unzip -l "$APK")
+          for f in assets/public/index.html assets/public/manifest.json AndroidManifest.xml classes.dex; do
+            echo "$LIST" | grep -q " $f$" || { echo "missing in APK: $f"; exit 1; }
+          done
+          IMAGES=$(echo "$LIST" | grep -c " assets/public/images/" || true)
+          echo "images in APK: $IMAGES" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$IMAGES" -ge 90 ] || { echo "too few images in APK"; exit 1; }
+
       - name: Name the APK
         run: |
           SHORT=$(git rev-parse --short HEAD)
