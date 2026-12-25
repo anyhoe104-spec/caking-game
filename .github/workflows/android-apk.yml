@@ -62,9 +62,10 @@ jobs:
 
       # 毎回同じ鍵で署名すると、新しいAPKを古いものの上から入れられる（セーブが残る）。
       # Secret が無いときは実行環境ごとの使い捨て鍵になり、更新時はアンインストールが要る。
+      # PR の実行には鍵を渡さない（PR のコードが鍵を持ち出して偽の更新に署名できてしまうため）。
       - name: Use the shared debug signing key when configured
         env:
-          DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          DEBUG_KEYSTORE: ${{ github.event_name != 'pull_request' && secrets.ANDROID_DEBUG_KEYSTORE_BASE64 || '' }}
         run: |
           if [ -n "$DEBUG_KEYSTORE" ]; then
             mkdir -p ~/.android

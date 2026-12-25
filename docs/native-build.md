@@ -64,7 +64,7 @@ keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androi
 base64 -w0 debug.keystore   # 出力をリポジトリの Settings → Secrets and variables → Actions に登録
 ```
 
-鍵ファイルはコミットしない。
+鍵ファイルはコミットしない。共有鍵を使うのは main への push と手動実行だけで、PR の実行では使い捨て鍵になる（PR のコードに鍵を渡さないため）。試遊者に配るのは main か手動実行の APK にする。
 
 ## 実機で残る確認
 
