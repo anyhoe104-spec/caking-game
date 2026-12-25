@@ -8,7 +8,7 @@ This file is the shared source of truth for cross-device and cross-agent handoff
 - 作業者: **Claude**
 - ブランチ: `claude/nifty-cori-cbmgi6`。基点は `76b6565`（PR #57 マージ後の `main`）。PR [#59](https://github.com/anyhoe104-spec/caking-game/pull/59) を作成済みで、レビュー待ち（マージはオーナーが判断）
 - 目的: アプリ化の2段目。試遊用のデバッグ版 APK を GitHub Actions で自動作成する
-- 外部状態（**2026-12-25 に GitHub API で確認**）: PR #57 は 11/10 にマージされ、Pages への公開も成功。PR #59 の CI「apk」は `5029e84` 時点で success、Artifact `caking-debug-apk-3`（30日保持）。open Issue は #56（art-inbox）と #58（依存の監査。critical は 12/25 時点で cross-spawn と vite の2件、本番の依存は0件）
+- 外部状態（**2026-12-25 に GitHub API で確認**）: PR #57 は 11/10 にマージされ、Pages への公開も成功。PR #59 の CI「apk」は `0d3161c` 時点で success。Codex の指摘（PR の実行に鍵の Secret が渡る）を修正し、スレッドを解決済みにした。open Issue は #56（art-inbox）と #58（依存の監査。critical は 12/25 時点で cross-spawn と vite の2件、本番の依存は0件）
 - 完了: `.github/workflows/android-apk.yml`（Node 22・Java 21・runner に入っている SDK・`native:sync`・`assembleDebug`・APK の中身検査・Artifact 添付）。`versionCode` は実行番号。署名鍵は Secret `ANDROID_DEBUG_KEYSTORE_BASE64` があれば共有、無ければ使い捨て。説明は `docs/native-build.md`
 - 未完: 実機への APK のインストールと起動確認（オーナー作業）。共有デバッグ鍵の Secret 登録（オーナー作業）。D11〜D17。Play 内部テスト（Play Console の登録が必要）。iOS（Apple の判断待ち）。Issue #58
 - 次の手順:
@@ -1103,7 +1103,7 @@ This file is the shared source of truth for cross-device and cross-agent handoff
   - lint 0件、`npm test` 51件すべて合格、`npm run build` 成功（作業前の main で実行）
   - PR #59 の CI「apk」は3回目で success（2026-12-25、GitHub API で確認）。BUILD SUCCESSFUL（1分32秒）、画像92枚、APK は約36MB
   - 実機へのインストールはしていない
-- 判断: 署名鍵をリポジトリに入れない。毎回同じ署名にしたい場合は Secret を使う（任意）。ストア用の AAB は今回は作らない
+- 判断: 署名鍵をリポジトリに入れない。共有鍵は main への push と手動実行だけで使い、PR の実行には渡さない（Codex レビューの指摘で修正）。毎回同じ署名にしたい場合は Secret を使う（任意）。ストア用の AAB は今回は作らない
 - うまくいかなかったこと:
   - 1回目: `android-actions/setup-android@v3` が「Wrong version in preinstalled sdkmanager」で失敗した。runner には SDK（platforms 37・38 を含む）が最初から入っているので、このステップを外して解決した
   - APK の中身をこの環境で確かめようとしたが、Artifact の保存先（blob.core.windows.net）が許可外でダウンロードできなかった。代わりに CI に中身の検査ステップを足した
