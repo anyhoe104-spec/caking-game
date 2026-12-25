@@ -46,6 +46,26 @@ npm run native:sync
 
 192/512px と maskable 512px の PWA アイコン、180px の apple-touch-icon、Android 各密度（通常・丸・アダプティブ前景と背景色）、iOS アイコン、両OSの起動画面を再生成できる。Pillow・numpy・scipy が要る（`python3 -m pip install pillow numpy scipy`）。
 
+## 試遊用APK（GitHub Actions）
+
+`.github/workflows/android-apk.yml` がデバッグ版APKを作る（2026-12-25 から）。main への push、関係するファイルを変えた PR、Actions 画面の「Run workflow」で動く。ストア配布用の署名付きAABではない。
+
+1. GitHub の Actions →「Android debug APK」→ 成功した実行を開く
+2. 下の Artifacts の `caking-debug-apk-<番号>` をダウンロードして展開し、`caking-debug-<番号>-<commit>.apk` をスマホへ送る
+3. スマホで開き、「提供元不明のアプリ」のインストールを許可して入れる
+
+`versionCode` は実行番号なので、新しいAPKほど番号が大きい。
+
+**署名鍵について**：Secret `ANDROID_DEBUG_KEYSTORE_BASE64` が無いと、実行ごとに違う使い捨て鍵で署名される。その場合、新しいAPKを入れるには古いアプリのアンインストールが要り、**端末内のセーブが消える**。試遊者に更新を配るなら、デバッグ用の鍵を1つ作って Secret に入れる（本番の署名鍵とは別物。ストア提出には使わない）。
+
+```sh
+keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey \
+  -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+base64 -w0 debug.keystore   # 出力をリポジトリの Settings → Secrets and variables → Actions に登録
+```
+
+鍵ファイルはコミットしない。
+
 ## 実機で残る確認
 
 - 営業開始→注文→製造→日報→次の日→エンディングを通す。
