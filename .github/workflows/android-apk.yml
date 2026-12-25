@@ -1,0 +1,106 @@
+name: Android debug APK
+
+# 試遊用のデバッグ版APKを作り、Actions の実行結果に添付する。
+# ストア配布用（署名付きAAB）ではない。手順は docs/native-build.md を参照。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "android/**"
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "capacitor.config.json"
+      - "vite.config.*"
+      - "scripts/build-root.mjs"
+      - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # ubuntu-latest には Android SDK が入っている（ANDROID_HOME）。
+      # android-actions/setup-android@v3 は sdkmanager の版の不一致で失敗したため使わない（2026-12-25）。
+      - name: Show Android SDK
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME/platforms" | tail -3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web assets and copy them into the Android project
+        run: npm run native:sync
+
+      # 毎回同じ鍵で署名すると、新しいAPKを古いものの上から入れられる（セーブが残る）。
+      # Secret が無いときは実行環境ごとの使い捨て鍵になり、更新時はアンインストールが要る。
+      # PR の実行には鍵を渡さない（PR のコードが鍵を持ち出して偽の更新に署名できてしまうため）。
+      - name: Use the shared debug signing key when configured
+        env:
+          DEBUG_KEYSTORE: ${{ github.event_name != 'pull_request' && secrets.ANDROID_DEBUG_KEYSTORE_BASE64 || '' }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE" ]; then
+            mkdir -p ~/.android
+            echo "$DEBUG_KEYSTORE" | base64 -d > ~/.android/debug.keystore
+            echo "shared debug key: yes" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "shared debug key: no (uninstall before installing a newer build)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug -PversionCode=${{ github.run_number }}
+
+      - name: Check the game is inside the APK
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          LIST=$(unzip -l "$APK")
+          for f in assets/public/index.html assets/public/manifest.json AndroidManifest.xml classes.dex; do
+            echo "$LIST" | grep -q " $f$" || { echo "missing in APK: $f"; exit 1; }
+          done
+          IMAGES=$(echo "$LIST" | grep -c " assets/public/images/" || true)
+          echo "images in APK: $IMAGES" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$IMAGES" -ge 90 ] || { echo "too few images in APK"; exit 1; }
+
+      - name: Name the APK
+        run: |
+          SHORT=$(git rev-parse --short HEAD)
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/caking-debug-${{ github.run_number }}-${SHORT}.apk"
+          ls -l out >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: caking-debug-apk-${{ github.run_number }}
+          path: out/*.apk
+          retention-days: 30
+          if-no-files-found: error

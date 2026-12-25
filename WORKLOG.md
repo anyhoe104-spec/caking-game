@@ -4,27 +4,19 @@ This file is the shared source of truth for cross-device and cross-agent handoff
 
 ## Current handoff
 
-- Updated: 2026-11-08 JST
+- Updated: 2026-12-25 JST
 - 作業者: **Claude**
-- ブランチ: `claude/nifty-cori-cbmgi6`。基点 `3c8273b`（PR #55 マージ後の `main`）
-- 目的: オーナーの方針「試遊してもらうためにアプリ化をクリアする方向で進める」。その1段目として、アイコン・起動画面・タイトル画面を採用済みの絵で作る（改善提案の4）。
-- 外部状態確認（**2026-11-08、`git fetch origin` と GitHub API で実測**）: PR #55 はマージ済み（`3c8273b`）。open PR 0件。ダッシュボードの CAKING 行（10/24 更新）の未解決は「`art-inbox` に PR が無い」「旧ブランチ6本（Issue #36）」で、どちらも今回は対象外のまま残る。
-- 完了:
-  - アイコン: ミフィの表情シート（笑顔）を桃色の地に置いた。PWA（192/512・maskable 512・apple-touch）、Android 全密度（通常・丸・アダプティブ前景、背景色 `#f9d2dc`）、iOS 1024
-  - 起動画面: クリーム色の地に採用済みのタイトルロゴ（Android 縦横11枚・iOS 3枚）
-  - タイトル画面: 起動ごとに1回（`sessionStorage`）。港の背景・ロゴ・ミフィとミル・「はじめる／つづきから」。リロードでは出ない
-  - 生成は `scripts/process_branding.py` に集約（`npm run assets:icons`）。旧 `generate-app-icons.cjs` とコード描画の SVG アイコンは削除
-- 進行中: なし。PRのレビュー・マージ待ち。
-- ブロッカーとリスク:
-  - 🟡 アイコンの元絵は表情シートの1コマ（顔の幅 約250px）。1024px のストア用アイコンでは少しやわらかい。正式にはアイコン専用の絵を Codex に頼むのがよい
-  - 🟡 このコンテナでは Chromium の single-process 起動がクラッシュする（Vulkan 初期化失敗）。`PLAYWRIGHT_EXECUTABLE` を付けずに verify を実行した
-  - 🟡 Android SDK・JDK 21・Xcode はこの環境に無い。ネイティブのビルド成功は未確認
-- 次のアクション（アプリ化の順）:
-  1. オーナーが本PRを確認・マージ（アイコン案は別案2つもある）
-  2. GitHub Actions で Android のデバッグ APK を作るワークフローを足す（試遊者が端末に直接入れられる）
-  3. Google Play の内部テスト: Play Console の開発者登録（オーナー作業・有料）、署名鍵の作成と GitHub Secrets への登録、AAB のビルド
-  4. iOS: Mac か macOS ランナーと Apple Developer Program（オーナー判断）。TestFlight
-- 検証: 下の dated report を参照。
+- ブランチ: `claude/nifty-cori-cbmgi6`。基点は `76b6565`（PR #57 マージ後の `main`）。PR [#59](https://github.com/anyhoe104-spec/caking-game/pull/59) を作成済みで、レビュー待ち（マージはオーナーが判断）
+- 目的: アプリ化の2段目。試遊用のデバッグ版 APK を GitHub Actions で自動作成する
+- 外部状態（**2026-12-25 に GitHub API で確認**）: PR #57 は 11/10 にマージされ、Pages への公開も成功。PR #59 の CI「apk」は `0d3161c` 時点で success。Codex の指摘（PR の実行に鍵の Secret が渡る）を修正し、スレッドを解決済みにした。open Issue は #56（art-inbox）と #58（依存の監査。critical は 12/25 時点で cross-spawn と vite の2件、本番の依存は0件）
+- 完了: `.github/workflows/android-apk.yml`（Node 22・Java 21・runner に入っている SDK・`native:sync`・`assembleDebug`・APK の中身検査・Artifact 添付）。`versionCode` は実行番号。署名鍵は Secret `ANDROID_DEBUG_KEYSTORE_BASE64` があれば共有、無ければ使い捨て。説明は `docs/native-build.md`
+- 未完: 実機への APK のインストールと起動確認（オーナー作業）。共有デバッグ鍵の Secret 登録（オーナー作業）。D11〜D17。Play 内部テスト（Play Console の登録が必要）。iOS（Apple の判断待ち）。Issue #58
+- 次の手順:
+  1. オーナーが PR #59 を確認してマージする → Actions の Artifact から APK を取り出してスマホに入れ、起動・営業1日を試す
+  2. 試遊者へ更新を配るなら、docs の手順でデバッグ鍵を作って Secret に登録する
+  3. Issue #58（`npm audit fix` と sharp の更新）を別の PR で行う
+  4. Play Console を登録したら、署名付き AAB を作るワークフローと内部テストへ進む
+- ダッシュボードの未解決: `art-inbox`（#56）と旧ブランチ（#36）は今回も対象外で、残っている
 
 ## Dated work reports
 ### 2026-09-29 — Claude
@@ -1097,3 +1089,24 @@ This file is the shared source of truth for cross-device and cross-agent handoff
 - 検証（2026-11-08、本ブランチ）: lint 0件、`npm test` 51件 pass、build 成功。タイトル画面を3つの幅（390・360・820）で撮影し、横スクロールなし・エラーなし。verify 8本（atelier・story・save・offline 97画像・bgm・av・voices・playthrough）すべて PASS（`PLAYWRIGHT_EXECUTABLE` なしで実行）。
 - ダッシュボードの未解決事項: `art-inbox`（PR無し、受け渡し専用で意図的）と旧ブランチ6本（オーナー作業）は未対応のまま。
 - 次のアクション: 上記 `Current handoff` を参照。
+
+
+### 2026-12-25 — Claude — 試遊用 APK の自動作成
+
+- 目的: オーナーの方針「試遊のためにアプリ化をクリアする」の2段目。インストールできる APK を、SDK のない環境からでも作れるようにする
+- 完了:
+  - `.github/workflows/android-apk.yml` を追加。動くのは main への push、関係ファイルを変えた PR、手動実行。`npm ci` → `npm run native:sync` → `./gradlew assembleDebug -PversionCode=<run_number>`。APK に `index.html`・`manifest.json`・`classes.dex` と画像90枚以上が入っていなければ失敗させる
+  - `android/app/build.gradle`: `versionCode` を Gradle の property から受け取る（未指定なら 1）
+  - `docs/native-build.md`: APK の取り出し方・入れ方・共有デバッグ鍵の作り方
+- 影響範囲: CI とネイティブのビルド設定のみ。ゲームのコードと Web 版は変えていない
+- 検証:
+  - lint 0件、`npm test` 51件すべて合格、`npm run build` 成功（作業前の main で実行）
+  - PR #59 の CI「apk」は3回目で success（2026-12-25、GitHub API で確認）。BUILD SUCCESSFUL（1分32秒）、画像92枚、APK は約36MB
+  - 実機へのインストールはしていない
+- 判断: 署名鍵をリポジトリに入れない。共有鍵は main への push と手動実行だけで使い、PR の実行には渡さない（Codex レビューの指摘で修正）。毎回同じ署名にしたい場合は Secret を使う（任意）。ストア用の AAB は今回は作らない
+- うまくいかなかったこと:
+  - 1回目: `android-actions/setup-android@v3` が「Wrong version in preinstalled sdkmanager」で失敗した。runner には SDK（platforms 37・38 を含む）が最初から入っているので、このステップを外して解決した
+  - APK の中身をこの環境で確かめようとしたが、Artifact の保存先（blob.core.windows.net）が許可外でダウンロードできなかった。代わりに CI に中身の検査ステップを足した
+  - 試行回数: CI 3回（失敗 1 → 成功 → 検査を足して成功）
+- 未解決: 実機での確認、共有鍵の Secret、D11〜D17、Issue #58、#56、#36、Play と iOS
+- 次の手順: Current handoff を参照
